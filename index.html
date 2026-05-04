@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>毛利計算機 </title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Noto Sans TC', 'Arial', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: #333;
+        }
+
+        .calculator-container {
+            display: flex;
+            gap: 30px; /* 區塊間的距離 */
+            background-color: #ffffff;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            width: 900px; /* 調整整體寬度 */
+        }
+
+        .calc-section {
+            flex: 1; /* 讓三個區塊等寬 */
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .calc-section h2 {
+            margin: 0 0 10px 0;
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #1a1a1a;
+            border-bottom: 2px solid #007bff;
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .input-group label {
+             font-weight: 500;
+             font-size: 0.9em;
+             color: #555;
+        }
+
+        .input-group input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1.1em;
+            transition: border-color 0.3s, box-shadow 0.3s;
+        }
+
+        .input-group input[type="number"]:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.25);
+        }
+
+        .currency-selector {
+            display: flex;
+        }
+
+        .currency-selector button {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            background-color: #f8f9fa;
+            cursor: pointer;
+            font-size: 1em;
+            transition: background-color 0.3s, color 0.3s;
+        }
+        .currency-selector button:first-child {
+            border-top-left-radius: 6px;
+            border-bottom-left-radius: 6px;
+        }
+        .currency-selector button:last-child {
+            border-top-right-radius: 6px;
+            border-bottom-right-radius: 6px;
+            border-left: none;
+        }
+
+        .currency-selector button.active {
+            background-color: #007bff;
+            color: white;
+            border-color: #007bff;
+            font-weight: 500;
+        }
+
+        #costTWDDisplay {
+            font-size: 0.9em;
+            color: #666;
+            text-align: right;
+            height: 20px;
+        }
+
+        .result-display {
+            background-color: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .result-display h3 {
+            margin: 0 0 8px 0;
+            color: #495057;
+            font-size: 1em;
+            font-weight: 500;
+        }
+
+        .result-display p {
+            margin: 0;
+            font-size: 2em;
+            font-weight: 700;
+            color: #0056b3;
+            text-align: right;
+        }
+        
+        .result-display p span {
+            font-size: 0.6em;
+            font-weight: 500;
+            margin-left: 5px;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        <!-- 成本區塊 -->
+        <div class="calc-section">
+            <h2>成本</h2>
+            <div class="input-group">
+                <label>幣別</label>
+                <div class="currency-selector">
+                    <button id="usdBtn">美金 (USD)</button>
+                    <button id="twdBtn">台幣 (TWD)</button>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="cost">輸入金額</label>
+                <input type="number" id="cost" placeholder="0">
+            </div>
+            <div id="costTWDDisplay"></div>
+        </div>
+
+        <!-- 經銷價區塊 -->
+        <div class="calc-section">
+            <h2>經銷價</h2>
+            <div class="input-group">
+                <label for="dealerPrice">輸入金額 (台幣)</label>
+                <input type="number" id="dealerPrice" placeholder="0">
+            </div>
+        </div>
+
+        <!-- 毛利結果區塊 -->
+        <div class="calc-section">
+            <h2>毛利 / 毛利率</h2>
+            <div class="result-display">
+                <h3>毛利</h3>
+                <p id="grossProfit">0.00<span>TWD</span></p>
+            </div>
+            <div class="result-display">
+                <h3>毛利率</h3>
+                <p id="grossProfitMargin">0.00<span>%</span></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const costInput = document.getElementById('cost');
+            const dealerPriceInput = document.getElementById('dealerPrice');
+            const grossProfitDisplay = document.getElementById('grossProfit');
+            const grossProfitMarginDisplay = document.getElementById('grossProfitMargin');
+            const costTWDDisplay = document.getElementById('costTWDDisplay');
+            const usdBtn = document.getElementById('usdBtn');
+            const twdBtn = document.getElementById('twdBtn');
+
+            let costCurrency = 'USD';
+            const apiKey = 'd252df66f6cd029d1b63e8ea'; 
+            const apiUrl = `https://v6.exchangerate-api.com/v6/${apiKey}/latest/USD`;
+            let usdToTwdRate = 32.5; 
+
+            costTWDDisplay.textContent = '正在獲取匯率...';
+
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.result === 'success') {
+                        usdToTwdRate = data.conversion_rates.TWD;
+                        console.log('成功獲取即時匯率:', usdToTwdRate);
+                        calculateProfit();
+                    } else {
+                        costTWDDisplay.textContent = '匯率獲取失敗，使用預設值';
+                    }
+                })
+                .catch(error => {
+                    console.error('網路或API請求錯誤:', error);
+                    costTWDDisplay.textContent = '網路錯誤，使用預設匯率';
+                });
+
+            /**
+             * 將數字格式化為帶有千分位逗號的字串
+             * @param {number} num 要格式化的數字
+             * @returns {string} 格式化後的字串
+             */
+            function formatNumberWithCommas(num) {
+                // 使用 Intl.NumberFormat 進行標準且安全的數字格式化
+                return new Intl.NumberFormat('en-US', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2
+                }).format(num);
+            }
+
+            function calculateProfit() {
+                const costValue = parseFloat(costInput.value) || 0;
+                const dealerPriceValue = parseFloat(dealerPriceInput.value) || 0;
+
+                let costInTWD = 0;
+                if (costCurrency === 'USD') {
+                    costInTWD = costValue * usdToTwdRate;
+                    // 使用格式化函式
+                    costTWDDisplay.textContent = `約 TWD ${formatNumberWithCommas(costInTWD)} (匯率: ${usdToTwdRate.toFixed(4)})`;
+                } else {
+                    costInTWD = costValue;
+                    costTWDDisplay.textContent = '';
+                }
+
+                const grossProfit = dealerPriceValue - costInTWD;
+                // 使用格式化函式
+                grossProfitDisplay.innerHTML = `${formatNumberWithCommas(grossProfit)}<span>TWD</span>`;
+
+                if (dealerPriceValue !== 0) {
+                    const grossProfitMargin = (grossProfit / dealerPriceValue) * 100;
+                    // 使用格式化函式
+                    grossProfitMarginDisplay.innerHTML = `${formatNumberWithCommas(grossProfitMargin)}<span>%</span>`;
+                } else {
+                    grossProfitMarginDisplay.innerHTML = '0.00<span>%</span>';
+                }
+            }
+
+            function setCurrency(currency) {
+                costCurrency = currency;
+                if (currency === 'USD') {
+                    usdBtn.classList.add('active');
+                    twdBtn.classList.remove('active');
+                } else {
+                    twdBtn.classList.add('active');
+                    usdBtn.classList.remove('active');
+                }
+                calculateProfit();
+            }
+
+            usdBtn.addEventListener('click', () => setCurrency('USD'));
+            twdBtn.addEventListener('click', () => setCurrency('TWD'));
+            costInput.addEventListener('input', calculateProfit);
+            dealerPriceInput.addEventListener('input', calculateProfit);
+
+            setCurrency('USD');
+        });
+    </script>
+
+</body>
+</html>
